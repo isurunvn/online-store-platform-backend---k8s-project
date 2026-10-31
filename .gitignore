@@ -15,8 +15,5 @@
 # OS
 .DS_Store
 
-# Local CI reports may contain private metadata.
+# Local validation reports (not committed).
 .ci-output/
-
-__pycache__/
-*.pyc
