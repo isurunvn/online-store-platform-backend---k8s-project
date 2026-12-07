@@ -17,9 +17,15 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class CreateProductRequest {
     @NotBlank(message = "Name cannot be blank")
+    @jakarta.validation.constraints.Size(max = 255, message = "Name must be at most 255 characters")
     private String name;
 
+    @jakarta.validation.constraints.Size(max = 255, message = "Description must be at most 255 characters")
     private String description;
+
+    @jakarta.validation.constraints.Size(max = 1000, message = "Image URL is too long")
+    @jakarta.validation.constraints.Pattern(regexp = "^$|^https?://.+", message = "Image URL must start with http:// or https://")
+    private String imageUrl;
 
     @NotNull(message = "Price is required")
     @Positive(message = "Price must be positive")

@@ -10,8 +10,6 @@ import com.onlinestore.productservice.exception.ResourceNotFoundException;
 import com.onlinestore.productservice.repository.CategoryRepository;
 import com.onlinestore.productservice.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -28,14 +26,13 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
 
     @Override
-    @Cacheable(value = "products", key = "#pageable.pageNumber + '-' + #pageable.pageSize")
-    public PagedResponse<ProductDTO> getAllProducts(Pageable pageable) {
-        Page<Product> productsPage = productRepository.findAll(pageable);
+    public PagedResponse<ProductDTO> getAllProducts(String search, Long categoryId, boolean inStockOnly, Pageable pageable) {
+        String term = search == null ? "" : search.trim();
+        Page<Product> productsPage = productRepository.browse(term, categoryId, inStockOnly, pageable);
         return createPagedResponse(productsPage);
     }
 
     @Override
-    @Cacheable(value = "product-by-id", key = "#id")
     public ProductDTO getProductById(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
@@ -58,7 +55,6 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @CacheEvict(value = {"products", "product-by-id"}, allEntries = true)
     public ProductDTO createProduct(CreateProductRequest request) {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + request.getCategoryId()));
@@ -68,6 +64,7 @@ public class ProductServiceImpl implements ProductService {
                 .description(request.getDescription())
                 .price(request.getPrice())
                 .stockQuantity(request.getStockQuantity())
+                .imageUrl(request.getImageUrl())
                 .category(category)
                 .build();
 
@@ -76,7 +73,6 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @CacheEvict(value = {"products", "product-by-id"}, allEntries = true)
     public ProductDTO updateProduct(Long id, UpdateProductRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
@@ -89,13 +85,13 @@ public class ProductServiceImpl implements ProductService {
         product.setPrice(request.getPrice());
         product.setStockQuantity(request.getStockQuantity());
         product.setCategory(category);
+        product.setImageUrl(request.getImageUrl());
 
         Product updatedProduct = productRepository.save(product);
         return mapToDTO(updatedProduct);
     }
 
     @Override
-    @CacheEvict(value = {"products", "product-by-id"}, allEntries = true)
     public void deleteProduct(Long id) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
@@ -103,7 +99,6 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    @CacheEvict(value = {"products", "product-by-id"}, allEntries = true)
     @org.springframework.transaction.annotation.Transactional
     public ProductDTO updateStock(Long id, Integer quantity) {
         Product product = productRepository.findByIdForUpdate(id)
@@ -116,11 +111,18 @@ public class ProductServiceImpl implements ProductService {
         return mapToDTO(updatedProduct);
     }
 
+    @Override
+    public void restock(Long id, int quantity) {
+        productRepository.findByIdForUpdate(id)
+                .ifPresent(product -> product.setStockQuantity(product.getStockQuantity() + quantity));
+    }
+
     private ProductDTO mapToDTO(Product product) {
         return ProductDTO.builder()
                 .id(product.getId())
                 .name(product.getName())
                 .description(product.getDescription())
+                .imageUrl(product.getImageUrl())
                 .price(product.getPrice())
                 .stockQuantity(product.getStockQuantity())
                 .categoryId(product.getCategory().getId())

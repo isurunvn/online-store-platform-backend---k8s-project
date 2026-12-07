@@ -45,4 +45,22 @@ public class OrderController {
         OrderDTO order = orderService.getOrderById(id, userId);
         return ResponseEntity.ok(order);
     }
+
+    @PutMapping("/{id}/cancel")
+    public ResponseEntity<OrderDTO> cancelOrder(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        return ResponseEntity.ok(orderService.cancelOrder(id, jwt.getSubject()));
+    }
+
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<OrderDTO>> getAllOrders() {
+        return ResponseEntity.ok(orderService.getAllOrders());
+    }
+
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<OrderDTO> updateStatus(@PathVariable Long id,
+            @Valid @RequestBody com.onlinestore.orderservice.dto.UpdateOrderStatusRequest request) {
+        return ResponseEntity.ok(orderService.updateStatus(id, request.getStatus()));
+    }
 }

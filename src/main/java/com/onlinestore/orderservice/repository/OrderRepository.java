@@ -11,4 +11,12 @@ import java.util.Optional;
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByUserId(String userId);
     Optional<Order> findByIdAndUserId(Long id, String userId);
+
+    List<Order> findByUserIdOrderByCreatedAtDesc(String userId);
+
+    List<Order> findAllByOrderByCreatedAtDesc();
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select o from Order o where o.id = :id")
+    java.util.Optional<Order> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
 }

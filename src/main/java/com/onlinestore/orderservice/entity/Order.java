@@ -24,6 +24,11 @@ public class Order {
     @Column(nullable = false)
     private String userId;
 
+    private String customerEmail;
+
+    @Column(length = 1500)
+    private String shippingAddress;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private OrderStatus orderStatus;
