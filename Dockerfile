@@ -1,5 +1,5 @@
 # Compile the portable Java JAR on the builder's native CPU, without ARM emulation.
-FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-21 AS build
+FROM --platform=$BUILDPLATFORM maven:3.10.0-eclipse-temurin-27 AS build
 WORKDIR /app
 # Cache dependencies before copying source to speed up rebuilds
 COPY pom.xml .
