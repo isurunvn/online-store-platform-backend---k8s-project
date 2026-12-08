@@ -12,5 +12,7 @@ public interface UserService {
     UserDTO getUserByKeycloakId(String keycloakUserId);
     UserDTO updateCurrentUser(String keycloakUserId, UpdateUserRequest request);
     AddressDTO addAddress(String keycloakUserId, CreateAddressRequest request);
+    AddressDTO getAddress(String keycloakUserId, Long addressId);
+    void deleteAddress(String keycloakUserId, Long addressId);
     List<AddressDTO> getAddresses(String keycloakUserId);
 }

@@ -1,0 +1,22 @@
+# Vulnerability exceptions must stay narrow and short-lived.
+# Any addition needs a reviewed PR with an exact CVE, package PURL or file path,
+# owner, reason/mitigation in statement, and a short expired_at date.
+vulnerabilities:
+  - id: CVE-2026-47884
+    purls:
+      - pkg:maven/org.springframework/spring-webmvc@6.2.19
+    statement: >-
+      Owner: project owner (learning project). The only fixed version is Spring
+      Framework 7.0.9, which needs a Spring Boot 4 major upgrade. Mitigation: the
+      k3s-vm deployment is private, with no public ingress; it is reachable only
+      through kubectl port-forward. Revisit with the Spring Boot 4 migration.
+    expired_at: 2027-01-31
+  - id: CVE-2026-47890
+    purls:
+      - pkg:maven/org.springframework/spring-webmvc@6.2.19
+    statement: >-
+      Owner: project owner (learning project). The only fixed version is Spring
+      Framework 7.0.9, which needs a Spring Boot 4 major upgrade. Mitigation: the
+      k3s-vm deployment is private, with no public ingress; it is reachable only
+      through kubectl port-forward. Revisit with the Spring Boot 4 migration.
+    expired_at: 2027-01-31

@@ -58,6 +58,14 @@ public class UserController {
         return ResponseEntity.ok(userService.getAddresses(keycloakUserId));
     }
 
+    @org.springframework.web.bind.annotation.DeleteMapping("/address/{addressId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<Void> deleteAddress(Authentication authentication,
+                                              @org.springframework.web.bind.annotation.PathVariable Long addressId) {
+        userService.deleteAddress(authentication.getName(), addressId);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/{keycloakUserId}")
     @PreAuthorize("hasRole('ADMIN') or #keycloakUserId == authentication.name")
     public ResponseEntity<UserDTO> getUserByKeycloakId(@PathVariable String keycloakUserId) {

@@ -25,6 +25,9 @@ public class OrderItem {
     @Column(nullable = false)
     private Long productId;
 
+    // Copied at purchase time, so history survives product renames and deletion.
+    private String productName;
+
     @Column(nullable = false)
     private Integer quantity;
 

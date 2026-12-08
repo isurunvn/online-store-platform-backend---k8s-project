@@ -8,7 +8,7 @@ import com.onlinestore.orderservice.dto.OrderItemDTO;
 import com.onlinestore.orderservice.entity.Order;
 import com.onlinestore.orderservice.entity.OrderItem;
 import com.onlinestore.orderservice.entity.OrderStatus;
-import com.onlinestore.orderservice.exception.InsufficientStockException;
+import com.onlinestore.orderservice.exception.InvalidOrderStateException;
 import com.onlinestore.orderservice.exception.ResourceNotFoundException;
 import com.onlinestore.orderservice.publisher.OrderEventPublisher;
 import com.onlinestore.orderservice.repository.OrderRepository;
@@ -48,20 +48,28 @@ public class OrderServiceImpl implements OrderService {
         Order order = new Order();
         order.setUserId(userId);
         order.setOrderStatus(OrderStatus.PENDING);
+        order.setCustomerEmail(user.getEmail());
+        if (request.getAddressId() != null) {
+            var address = userService.getAddress(userId, request.getAddressId());
+            order.setShippingAddress(java.util.stream.Stream.of(address.getStreet(), address.getCity(),
+                            address.getState(), address.getPostalCode(), address.getCountry())
+                    .filter(part -> part != null && !part.isBlank())
+                    .collect(Collectors.joining(", ")));
+        }
         
         BigDecimal totalAmount = BigDecimal.ZERO;
         
-        for (CreateOrderItemRequest itemRequest : request.getItems()) {
-            ProductDTO product = productService.getProductById(itemRequest.getProductId());
-
-            if (product.getStockQuantity() < itemRequest.getQuantity()) {
-                throw new InsufficientStockException("Insufficient stock for product id: " + product.getId());
-            }
-
-            productService.updateStock(product.getId(), -itemRequest.getQuantity());
+        // A fixed lock order stops two checkouts from deadlocking each other.
+        var items = request.getItems().stream()
+                .sorted(java.util.Comparator.comparing(CreateOrderItemRequest::getProductId))
+                .toList();
+        for (CreateOrderItemRequest itemRequest : items) {
+            // updateStock locks the product row, then checks and reduces stock in one step.
+            ProductDTO product = productService.updateStock(itemRequest.getProductId(), -itemRequest.getQuantity());
 
             OrderItem orderItem = OrderItem.builder()
                     .productId(product.getId())
+                    .productName(product.getName())
                     .quantity(itemRequest.getQuantity())
                     .unitPrice(product.getPrice())
                     .build();
@@ -93,7 +101,7 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(readOnly = true)
     public List<OrderDTO> getUserOrders(String userId) {
-        return orderRepository.findByUserId(userId).stream()
+        return orderRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(this::mapToOrderDTO)
                 .collect(Collectors.toList());
     }
@@ -106,11 +114,51 @@ public class OrderServiceImpl implements OrderService {
         return mapToOrderDTO(order);
     }
 
+    @Override
+    @Transactional
+    public OrderDTO cancelOrder(Long id, String userId) {
+        Order order = orderRepository.findByIdForUpdate(id)
+                .filter(found -> found.getUserId().equals(userId))
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found or does not belong to user"));
+        return moveTo(order, OrderStatus.CANCELLED);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OrderDTO> getAllOrders() {
+        return orderRepository.findAllByOrderByCreatedAtDesc().stream()
+                .map(this::mapToOrderDTO)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional
+    public OrderDTO updateStatus(Long id, OrderStatus status) {
+        Order order = orderRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Order not found"));
+        return moveTo(order, status);
+    }
+
+    private OrderDTO moveTo(Order order, OrderStatus status) {
+        if (!order.getOrderStatus().nextStatuses().contains(status)) {
+            throw new InvalidOrderStateException(
+                    "A " + order.getOrderStatus() + " order cannot change to " + status);
+        }
+        if (status == OrderStatus.CANCELLED) {
+            order.getOrderItems().stream()
+                    .sorted(java.util.Comparator.comparing(OrderItem::getProductId))
+                    .forEach(item -> productService.restock(item.getProductId(), item.getQuantity()));
+        }
+        order.setOrderStatus(status);
+        return mapToOrderDTO(order);
+    }
+
     private OrderDTO mapToOrderDTO(Order order) {
         List<OrderItemDTO> itemDTOs = order.getOrderItems().stream()
                 .map(item -> OrderItemDTO.builder()
                         .id(item.getId())
                         .productId(item.getProductId())
+                        .productName(item.getProductName())
                         .quantity(item.getQuantity())
                         .unitPrice(item.getUnitPrice())
                         .build())
@@ -119,6 +167,9 @@ public class OrderServiceImpl implements OrderService {
         return OrderDTO.builder()
                 .id(order.getId())
                 .userId(order.getUserId())
+                .customerEmail(order.getCustomerEmail())
+                .shippingAddress(order.getShippingAddress())
+                .nextStatuses(order.getOrderStatus().nextStatuses())
                 .orderStatus(order.getOrderStatus())
                 .totalAmount(order.getTotalAmount())
                 .createdAt(order.getCreatedAt())

@@ -20,8 +20,12 @@ public class ProductController {
     private final ProductService productService;
 
     @GetMapping
-    public ResponseEntity<PagedResponse<ProductDTO>> getAllProducts(Pageable pageable) {
-        return ResponseEntity.ok(productService.getAllProducts(pageable));
+    public ResponseEntity<PagedResponse<ProductDTO>> getAllProducts(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long categoryId,
+            @RequestParam(defaultValue = "false") boolean inStock,
+            @org.springframework.data.web.PageableDefault(size = 12, sort = "name") Pageable pageable) {
+        return ResponseEntity.ok(productService.getAllProducts(search, categoryId, inStock, pageable));
     }
 
     @GetMapping("/{id}")

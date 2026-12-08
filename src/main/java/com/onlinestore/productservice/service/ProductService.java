@@ -7,7 +7,7 @@ import com.onlinestore.productservice.dto.UpdateProductRequest;
 import org.springframework.data.domain.Pageable;
 
 public interface ProductService {
-    PagedResponse<ProductDTO> getAllProducts(Pageable pageable);
+    PagedResponse<ProductDTO> getAllProducts(String search, Long categoryId, boolean inStockOnly, Pageable pageable);
     ProductDTO getProductById(Long id);
     PagedResponse<ProductDTO> getProductsByCategory(Long categoryId, Pageable pageable);
     PagedResponse<ProductDTO> searchProductsByName(String name, Pageable pageable);
@@ -15,4 +15,5 @@ public interface ProductService {
     ProductDTO updateProduct(Long id, UpdateProductRequest request);
     void deleteProduct(Long id);
     ProductDTO updateStock(Long id, Integer quantity);
+    void restock(Long id, int quantity);
 }

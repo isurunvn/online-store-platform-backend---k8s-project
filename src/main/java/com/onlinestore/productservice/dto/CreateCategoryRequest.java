@@ -12,6 +12,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class CreateCategoryRequest {
     @NotBlank(message = "Name cannot be blank")
+    @jakarta.validation.constraints.Size(max = 255, message = "Name must be at most 255 characters")
     private String name;
+    @jakarta.validation.constraints.Size(max = 255, message = "Description must be at most 255 characters")
     private String description;
 }

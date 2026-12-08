@@ -61,7 +61,6 @@ public class UserServiceImpl implements UserService {
 
         user.setFirstName(request.getFirstName());
         user.setLastName(request.getLastName());
-        user.setEmail(request.getEmail());
         user.setPhone(request.getPhone());
 
         user = userRepository.save(user);
@@ -95,6 +94,24 @@ public class UserServiceImpl implements UserService {
 
         List<Address> addresses = addressRepository.findByUserId(user.getId());
         return addresses.stream().map(this::mapToAddressDTO).collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AddressDTO getAddress(String keycloakUserId, Long addressId) {
+        return mapToAddressDTO(ownedAddress(keycloakUserId, addressId));
+    }
+
+    @Override
+    @Transactional
+    public void deleteAddress(String keycloakUserId, Long addressId) {
+        addressRepository.delete(ownedAddress(keycloakUserId, addressId));
+    }
+
+    private Address ownedAddress(String keycloakUserId, Long addressId) {
+        return addressRepository.findById(addressId)
+                .filter(address -> address.getUser().getKeycloakUserId().equals(keycloakUserId))
+                .orElseThrow(() -> new ResourceNotFoundException("Address not found"));
     }
 
     private UserDTO mapToUserDTO(User user) {
