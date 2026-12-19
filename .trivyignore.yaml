@@ -20,3 +20,31 @@ vulnerabilities:
       k3s-vm deployment is private, with no public ingress; it is reachable only
       through kubectl port-forward. Revisit with the Spring Boot 4 migration.
     expired_at: 2027-01-31
+  - id: CVE-2026-124747
+    purls:
+      - pkg:apk/alpine/busybox@1.37.0-r32
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r32
+      - pkg:apk/alpine/ssl_client@1.37.0-r32
+    statement: >-
+      Owner: project owner (learning project). Approved 2026-12-19. Alpine has
+      not yet published the fixed package for aarch64. Affects busybox wget FTP resume.
+      Mitigation: private deployment, no public ingress.
+    expired_at: 2027-01-02
+  - id: CVE-2026-38754
+    purls:
+      - pkg:apk/alpine/busybox@1.37.0-r32
+      - pkg:apk/alpine/busybox-binsh@1.37.0-r32
+      - pkg:apk/alpine/ssl_client@1.37.0-r32
+    statement: >-
+      Owner: project owner (learning project). Approved 2026-12-19. Alpine has
+      not yet published the fixed package for aarch64. Busybox shell denial of service.
+      Mitigation: private deployment, no public ingress.
+    expired_at: 2027-01-02
+  - id: CVE-2026-119586
+    purls:
+      - pkg:apk/alpine/sqlite-libs@3.54.1-r0
+    statement: >-
+      Owner: project owner (learning project). Approved 2026-12-19. Alpine has
+      not yet published the fixed package for aarch64. Affects the sqlite .recover command.
+      Mitigation: private deployment, no public ingress.
+    expired_at: 2027-01-02
